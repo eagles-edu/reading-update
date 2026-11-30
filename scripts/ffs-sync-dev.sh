@@ -50,8 +50,8 @@ Examples:
   npm run sync:dev:apply
   npm run sync:dev -- --public-root /tmp/efast-preview --no-sudo --apply
 
-The root phase copies only source index.html, player-proof.html, player-proof.css, and
-player-proof.js to the public webroot. The
+The root phase copies a staged index.html with its asset base set to /reading/,
+plus player-proof.html, player-proof.css, and player-proof.js to the public webroot. The
 reading phase copies favicon.ico and the approved site directories to
 public_html/reading. Documentation, scripts, dependencies, backups, /efast,
 and generated archives are never selected.
@@ -84,6 +84,26 @@ if [[ ! -f "$SOURCE_ROOT/index.html" ]]; then
   echo "ERROR: source root does not contain index.html: $SOURCE_ROOT" >&2
   exit 1
 fi
+SYNC_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/thuvien-sync-root.XXXXXX")"
+trap 'rm -rf -- "$SYNC_ROOT"' EXIT
+cp -- "$SOURCE_ROOT/index.html" "$SYNC_ROOT/index.html"
+for ROOT_ASSET in player-proof.html player-proof.css player-proof.js; do
+  if [[ -f "$SOURCE_ROOT/$ROOT_ASSET" ]]; then
+    cp -- "$SOURCE_ROOT/$ROOT_ASSET" "$SYNC_ROOT/$ROOT_ASSET"
+  fi
+done
+python3 - "$SYNC_ROOT/index.html" <<'PY'
+from pathlib import Path
+import sys
+
+index_path = Path(sys.argv[1])
+html = index_path.read_text(encoding="utf-8")
+source_base = '<base href="/">'
+target_base = '<base href="/reading/">'
+if html.count(source_base) != 1:
+    raise SystemExit("ERROR: root index must contain exactly one <base href=\"/\"> entry")
+index_path.write_text(html.replace(source_base, target_base, 1), encoding="utf-8")
+PY
 PUBLIC_ROOT="${PUBLIC_ROOT%/}"
 READING_ROOT="$PUBLIC_ROOT/reading"
 if [[ -z "$PUBLIC_ROOT" || "$PUBLIC_ROOT" == "/" ]]; then
@@ -160,7 +180,7 @@ echo "Safety: no target deletions; non-whitelisted paths are excluded"
 echo
 
 echo "[1/2] Root index"
-run_rsync "${ROOT_ARGS[@]}" "$SOURCE_ROOT/" "$PUBLIC_ROOT/"
+run_rsync "${ROOT_ARGS[@]}" "$SYNC_ROOT/" "$PUBLIC_ROOT/"
 echo
 echo "[2/2] Reading subtree"
 run_rsync "${READING_ARGS[@]}" "$SOURCE_ROOT/" "$READING_ROOT/"

@@ -241,7 +241,7 @@
         "/api/exercise-submission"
       );
     }
-    return location.origin + "/api/exercise-submission";
+    return "https://test.eagles.edu.vn/api/exercise-submission";
   }
 
   function setStatus(message, kind) {

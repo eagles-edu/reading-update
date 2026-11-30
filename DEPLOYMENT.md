@@ -32,7 +32,8 @@ npm run sync:dev:apply
 
 The sync has two whitelist phases:
 
-1. only the source root `index.html`, approved `player-proof.html`, and its
+1. the source root `index.html` is copied to a staging file with its base URL
+   set to `/reading/`; that index, approved `player-proof.html`, and its
    `player-proof.css`/`player-proof.js` assets go to the public root;
 2. `favicon.ico`, shared assets, and approved reading directories go to
    `public_html/reading/`.
