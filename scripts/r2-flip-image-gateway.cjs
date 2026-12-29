@@ -74,15 +74,22 @@ function readReadOnlyCredentials(filePath, tokenLabel) {
   };
 }
 
-const credentials = credentialsDocument
-  ? readReadOnlyCredentials(
-      credentialsDocument,
-      process.env.R2_FLIP_TOKEN_LABEL || 'R2 flip-image read-only key'
-    )
-  : {
-      accessKeyId: requiredEnv('R2_ACCESS_KEY_ID'),
-      secretAccessKey: requiredEnv('R2_SECRET_ACCESS_KEY'),
-    };
+const hasFlipAccessKeyId = process.env.R2_FLIP_ACCESS_KEY_ID !== undefined;
+const hasFlipSecretAccessKey = process.env.R2_FLIP_SECRET_ACCESS_KEY !== undefined;
+const credentials = hasFlipAccessKeyId || hasFlipSecretAccessKey
+  ? {
+      accessKeyId: requiredEnv('R2_FLIP_ACCESS_KEY_ID'),
+      secretAccessKey: requiredEnv('R2_FLIP_SECRET_ACCESS_KEY'),
+    }
+  : credentialsDocument
+    ? readReadOnlyCredentials(
+        credentialsDocument,
+        process.env.R2_FLIP_TOKEN_LABEL || 'R2 flip-image read-only key'
+      )
+    : {
+        accessKeyId: requiredEnv('R2_ACCESS_KEY_ID'),
+        secretAccessKey: requiredEnv('R2_SECRET_ACCESS_KEY'),
+      };
 const { accessKeyId, secretAccessKey } = credentials;
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));

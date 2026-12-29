@@ -182,7 +182,7 @@
       )
     }
 
-    return location.origin + "/api/exercise-submission"
+    return "https://admin.eagles.edu.vn/api/exercise-submission"
   }
 
   function getQuestionCount() {
